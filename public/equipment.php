@@ -1,0 +1,27 @@
+<?php
+require __DIR__ . "/../includes/app.php";
+require __DIR__ . "/../includes/layout.php";
+require __DIR__ . "/../includes/reservations.php";
+$u = require_login();
+$id = (int)get('id');
+$i = equipment_find($id) ?? deny(404);
+if ($i['status'] === 'RETIRED' && !is_staff()) deny(404);
+if ($_SERVER['REQUEST_METHOD'] === 'POST') handle(function () use ($u, $id) {
+    if ($u['role'] !== 'student') deny();
+    reservation_create((int)$u['id'], $id, post('start'), post('end'), post('purpose'));
+    flash('Request sent. A manager will review it.');
+}, "equipment.php?id=$id");
+$booked = q("SELECT start_at,end_at FROM reservations WHERE equipment_id=? AND status IN ('APPROVED','CHECKED_OUT','OVERDUE') AND (end_at>UTC_TIMESTAMP() OR status='OVERDUE') ORDER BY start_at", [$id])->fetchAll();
+$tz = new DateTimeZone($config['timezone']);
+$d = fn(string $m) => (new DateTime($m, $tz))->format('Y-m-d\TH:i');
+$displayStatus = equipment_display_status($i);
+page_start($i['name']);
+echo '<p><span class="tag">' . e($i['asset_code']) . '</span> ' . badge($displayStatus) . '</p><p>' . e($i['description'] ?: 'No description.') . '</p><p>Condition: ' . e(ucfirst(strtolower($i['item_condition']))) . '</p><h2>Booked periods</h2>';
+foreach ($booked as $b) echo '<p>' . local($b['start_at']) . ' to ' . local($b['end_at']) . '</p>';
+if (!$booked) echo '<p>No upcoming bookings.</p>';
+if ($u['role'] === 'student' && $i['status'] === 'ACTIVE' && $i['item_condition'] !== 'DAMAGED' && $displayStatus !== 'BORROWED'): ?>
+<form method="post" class="card narrow"><h2>Request this item</h2><?= csrf() ?>
+<label>Start <input type="datetime-local" name="start" required value="<?= $d('+10 minutes') ?>"></label>
+<label>End (maximum <?= MAX_DAYS ?> days) <input type="datetime-local" name="end" required value="<?= $d('+1 day') ?>"></label>
+<label>Purpose <textarea name="purpose" maxlength="500" required></textarea></label><button>Send request</button></form>
+<?php elseif ($u['role'] !== 'student'): echo '<p>Only students can submit reservation requests.</p>'; else: echo '<p>This item cannot be requested right now.</p>'; endif; page_end();
