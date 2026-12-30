@@ -1,183 +1,190 @@
-# LabReserve — Système de réservation et de prêt de matériel de laboratoire
+# LabReserve — University Equipment Reservation & Lending System
 
-Projet universitaire (mini-projet Sécurité des Applications Web — USTHB, 2026–2027).
+University mini-project (Web Application Security — USTHB, 2026–2027).
 
-> **État actuel du dépôt :** seule la **Phase 1 (application monolithique PHP / MySQL)** est présente dans ce dépôt. La **Phase 3 (services REST distribués + JWT)**, la copie volontairement vulnérable (`security/vulnerable-lab/`), les scripts de sauvegarde/restauration et la configuration de déploiement Apache/Nginx + HTTPS sont encore **`[NON IMPLÉMENTÉ]`**.
-
----
-
-## 1. Problématique et objectif
-
-Les laboratoires universitaires prêtent du matériel partagé (kits Arduino, oscilloscopes, Raspberry Pi, routeurs). La gestion manuelle sur papier ou par messages rend difficile le suivi de la disponibilité réelle, de l'emprunteur actuel, des retards et de l'état physique du matériel.
-
-**LabReserve** centralise les demandes de réservation, les validations/refus, les retraits, les retours et le suivi de l'inventaire avec contrôle d'accès par rôle.
+> **Current repository status:** **Phase 1 (PHP / MySQL monolith)** is implemented, including the v2 additions (news slider, student issue reporting, SVG usage charts, and refreshed light/dark UI). **Phase 3 (distributed REST services + JWT)**, the deliberately vulnerable demo copy (`security/vulnerable-lab/`), automated tests, backup/restore scripts, and Apache/Nginx + HTTPS deployment configs are still **`[NOT IMPLEMENTED]`**.
 
 ---
 
-## 2. Équipe et répartition des tâches
+## 1. Problem Statement & Goals
 
-| Membre | Nom complet | Rôle principal |
+University laboratories lend shared equipment (Arduino kits, oscilloscopes, Raspberry Pi kits, training routers). Tracking loans on paper or through informal messages makes it difficult to know what is available, who holds an item, when it is due back, and whether it is damaged.
+
+**LabReserve** centralizes reservation requests, approvals, checkouts, returns, issue reports, announcements, and inventory tracking with server-side role-based access control.
+
+---
+
+## 2. Team & Division of Work
+
+| Member | Full Name | Primary Responsibility |
 | --- | --- | --- |
-| 1 | `[À COMPLÉTER]` | Chef d'équipe & intégration |
-| 2 | `[À COMPLÉTER]` | Backend Module A (réservations et prêts) |
-| 3 | `[À COMPLÉTER]` | Backend Module B (inventaire et disponibilité) |
-| 4 | `[À COMPLÉTER]` | Frontend (HTML/CSS/JS) |
-| 5 | `[À COMPLÉTER]` | Sécurité & QA |
-| 6 | `[À COMPLÉTER]` | Architecture distribuée & déploiement |
-
-*Dépôt Git : aucun dossier `.git` n'est présent dans cet espace de travail. `[À COMPLÉTER : lien du dépôt et historique des commits]`.*
+| 1 | `[TO BE COMPLETED]` | Team lead & integration |
+| 2 | `[TO BE COMPLETED]` | Module A backend (reservations & loans) |
+| 3 | `[TO BE COMPLETED]` | Module B backend (equipment & inventory) |
+| 4 | `[TO BE COMPLETED]` | Frontend (HTML/CSS/JS, UI polish) |
+| 5 | `[TO BE COMPLETED]` | Security & QA |
+| 6 | `[TO BE COMPLETED]` | Distributed architecture & deployment |
 
 ---
 
-## 3. Modules de l'application
+## 3. Application Modules
 
-Dans le code actuel (monolithe Phase 1), les deux modules sont séparés logiquement dans `includes/` :
+The monolith separates domain logic inside `includes/`:
 
-- **Module A — Réservations et prêts** (`includes/reservations.php`, `public/index.php`, `public/manage.php`) :
-  - Création de demandes (durée max : 7 jours, dates stockées en UTC).
-  - Approbation, refus, annulation, retrait (`checkout`) et retour (`return`).
-  - Gestion de la table `reservations` et de la table `loans`.
-- **Module B — Équipements et inventaire** (`includes/equipment.php`, `public/catalogue.php`, `public/equipment.php`, `public/inventory.php`) :
-  - Catalogue filtrable (recherche, catégorie, laboratoire, statut calculé).
-  - Ajout / modification du matériel et ajout de laboratoires.
-  - Vérification de disponibilité sur un intervalle de dates (source de vérité).
+- **Module A — Reservations & Lending** (`includes/reservations.php`, `public/index.php`, `public/manage.php`):
+  - Student reservation requests (max 7 days, UTC timestamps).
+  - Staff approval, rejection, cancellation, checkout, and return.
+  - Manages `reservations` and `loans`.
+- **Module B — Equipment & Inventory** (`includes/equipment.php`, `public/catalogue.php`, `public/equipment.php`, `public/inventory.php`):
+  - Searchable/filterable catalogue (keyword, category, lab, computed status).
+  - Equipment CRUD and laboratory creation.
+  - Date-range availability checks (single source of truth).
+- **UI Extras — News, Issue Reports & Usage Charts** (`includes/extras.php`):
+  - **News slider:** displays up to 5 latest `news` posts and 5 newest non-retired equipment items, with Previous / Next / Pause controls and 5-second auto-advance (respects `prefers-reduced-motion`).
+  - **Usage charts:** two top-5 horizontal SVG bar charts (`Most rented material` and `Most active labs`), built with SVG width attributes to comply with the strict CSP (no inline `style=""`).
+  - **Issue reporting:** students can report damaged/faulty equipment (`equipment.php?id=...#report`); staff can resolve open reports on `manage.php`.
 
 ---
 
-## 4. Profils utilisateurs et permissions
+## 4. User Roles & Permissions
 
-Toutes les vérifications d'autorisation sont effectuées côté serveur (`require_login()`, `require_role()`, vérifications de propriété dans `public/index.php` et `includes/reservations.php`).
+All authorization checks are enforced on the server (`require_login()`, `require_role()`, ownership checks in `public/index.php`, `public/equipment.php`, and `includes/reservations.php`).
 
-| Action | Étudiant (`student`) | Gestionnaire (`manager`) | Administrateur (`admin`) |
+| Action | Student (`student`) | Manager (`manager`) | Admin (`admin`) |
 | --- | :---: | :---: | :---: |
-| Se connecter / se déconnecter | Oui | Oui | Oui |
-| Parcourir le catalogue | Oui (hors `RETIRED`) | Oui | Oui |
-| Voir le détail d'un équipement | Oui (`404` si `RETIRED`) | Oui | Oui |
-| Créer une demande de réservation | Oui | Oui | Oui |
-| Voir ses propres réservations | Oui | Oui | Oui |
-| Annuler sa propre demande `PENDING` | Oui | Oui | Oui |
-| Annuler une réservation `APPROVED` | Non | Oui | Oui |
-| Voir toutes les demandes et l'historique | Non (`403`) | Oui | Oui |
-| Approuver / refuser une demande | Non (`403`) | Oui | Oui |
-| Enregistrer un retrait / un retour | Non (`403`) | Oui | Oui |
-| Ajouter / modifier matériel et laboratoires | Non (`403`) | Oui | Oui |
-| Créer / désactiver comptes, changer rôles | Non (`403`) | Non (`403`) | Oui |
-| Consulter les événements de sécurité | Non (`403`) | Non (`403`) | Oui |
+| Sign in / sign out | Yes | Yes | Yes |
+| Landing page after login | `index.php` | `manage.php` | `manage.php` |
+| Access `index.php` (My reservations) | Yes | No (`403`) | No (`403`) |
+| Browse equipment catalogue | Yes (hides `RETIRED`) | Yes | Yes |
+| View equipment details | Yes (`404` if `RETIRED`) | Yes | Yes |
+| Create reservation requests | Yes | No (`403`) | No (`403`) |
+| Cancel own `PENDING` request | Yes | No | No |
+| Cancel `APPROVED` booking | No | Yes | Yes |
+| Report an equipment issue | Yes | No (`403`) | No (`403`) |
+| View & resolve issue reports | No (`403`) | Yes | Yes |
+| Manage news slider (`catalogue.php`) | No (`403`) | Yes | No (`403`) |
+| View all requests & history (`manage.php`) | No (`403`) | Yes | Yes |
+| Approve / reject / checkout / return | No (`403`) | Yes | Yes |
+| Add / edit equipment & add labs | No (`403`) | Yes | Yes |
+| Manage accounts & roles (`users.php`) | No (`403`) | No (`403`) | Yes |
+| View recent security events (`users.php`) | No (`403`) | No (`403`) | Yes |
 
 ---
 
-## 5. Modèle de données et relations
+## 5. Database Entities & Relationships
 
-Le schéma SQL se trouve dans `database/monolith-schema.sql` (InnoDB, `utf8mb4_unicode_ci`, 6 tables) :
+Defined in `database/monolith-schema.sql` (InnoDB, `utf8mb4_unicode_ci`, 8 tables; existing v1 databases can add `news` and `issue_reports` via `database/update-v2.sql`):
 
-| Table | Rôle | Relations principales |
+| Table | Purpose | Key Relationships |
 | --- | --- | --- |
-| `users` | Comptes utilisateurs, hash de mot de passe, rôle, `is_active` | 1:N vers `reservations` (demandeur et `reviewed_by`), 1:N vers `loans` (`checked_out_by` et `returned_to`), 1:N optionnelle vers `security_events` |
-| `laboratories` | Laboratoires physiques hébergeant le matériel | 1:N vers `equipment` |
-| `equipment` | Équipements individuels (`asset_code` unique), statut opérationnel (`ACTIVE`, `MAINTENANCE`, `RETIRED`), état physique (`item_condition`: `GOOD`, `FAIR`, `DAMAGED`) | N:1 vers `laboratories`, 1:N vers `reservations` |
-| `reservations` | Demandes de réservation (`PENDING`, `APPROVED`, `REJECTED`, `CANCELLED`, `CHECKED_OUT`, `RETURNED`, `OVERDUE`), dates UTC | N:1 vers `users` (demandeur), N:1 optionnelle vers `users` (`reviewed_by`), N:1 vers `equipment`, 1:0..1 vers `loans` |
-| `loans` | Enregistrement physique du retrait et du retour | 1:1 unique vers `reservations`, N:1 vers `users` (`checked_out_by`), N:1 optionnelle vers `users` (`returned_to`) |
-| `security_events` | Journal d'audit et limitation des tentatives de connexion | N:1 optionnelle vers `users` (`ON DELETE SET NULL`) |
+| `users` | Accounts, password hashes, role, `is_active` | 1:N to `reservations` (requester & `reviewed_by`), `loans` (`checked_out_by` & `returned_to`), `issue_reports`, optional 1:N to `security_events` |
+| `laboratories` | Physical university labs | 1:N to `equipment` |
+| `equipment` | Individual assets (`asset_code` unique), operational `status` (`ACTIVE`, `MAINTENANCE`, `RETIRED`), `item_condition` (`GOOD`, `FAIR`, `DAMAGED`) | N:1 to `laboratories`, 1:N to `reservations` and `issue_reports` |
+| `reservations` | Booking requests, UTC dates (`end_at > start_at`), lifecycle status, reviewer fields | N:1 to `users` & `equipment`, optional N:1 to `users` (`reviewed_by`), 1:0..1 to `loans` |
+| `loans` | Physical handover and return records | 1:1 unique to `reservations`, N:1 to `users` (`checked_out_by`), optional N:1 to `users` (`returned_to`) |
+| `security_events` | Audit trail and login throttling store | Optional N:1 to `users` (`ON DELETE SET NULL`) |
+| `news` | Announcements shown in the dashboard slider | Standalone |
+| `issue_reports` | Student-submitted equipment issue reports (`OPEN`/`RESOLVED`) | N:1 to `equipment` and `users` |
 
-**Choix important :** le statut opérationnel (`equipment.status`) est séparé de la disponibilité par dates (`AVAILABLE`, `RESERVED`, `BORROWED`), qui est calculée dynamiquement à partir de `reservations` via `equipment_display_status_sql()` / `equipment_display_status()`.
+**Design note:** Operational status (`equipment.status`) is kept separate from date-based availability (`AVAILABLE`, `RESERVED`, `BORROWED`), which is computed dynamically from `reservations`.
 
 ---
 
 ## 6. Architectures
 
-### Architecture monolithique (implémentée — Phase 1)
-Une seule application PHP sert les pages HTML, exécute la logique des Modules A et B et accède à une unique base MySQL `labreserve`.
+### Monolithic Architecture (Implemented — Phase 1)
+A single PHP application serves the browser UI, runs Modules A, B, and UI extras, and connects to one MySQL database (`labreserve`):
 
 ```text
-Navigateur ──► public/*.php ──► includes/app.php (PDO, session, CSRF, headers)
-                             ├──► includes/reservations.php (Module A)
-                             └──► includes/equipment.php (Module B)
-                                        │
-                                        ▼
-                                 MySQL : labreserve
+Browser ──► public/*.php ──► includes/app.php (PDO, session, CSRF, headers)
+                         ├──► includes/reservations.php (Module A)
+                         ├──► includes/equipment.php (Module B)
+                         └──► includes/extras.php (news slider, SVG charts)
+                                    │
+                                    ▼
+                             MySQL : labreserve
 ```
 
-### Architecture distribuée (prévue — Phase 3 : `[NON IMPLÉMENTÉ]`)
-Selon le guide du projet (`LabReserve_Complete_Implementation_Guide.pdf`, pp. 6–7), l'application doit être séparée en deux services REST indépendants sans base partagée :
-- **Service A (Réservations et prêts)** : base dédiée (`users`, `reservations`, `loans`, `security_events`).
-- **Service B (Équipements et inventaire)** : base dédiée (`laboratories`, `equipment`, future table `equipment_holds`, `security_events`).
-- Communication par requêtes REST authentifiées avec **JWT** (signature, `exp`, `aud`, `iss`, rôles/scopes) et gestion d'indisponibilité (HTTP `503`, libération compensatoire).
+### Distributed Architecture (Planned — Phase 3: `[NOT IMPLEMENTED]`)
+Per `LabReserve_Complete_Implementation_Guide.pdf` (pp. 6–7), the system is planned to split into two independent REST services with separate databases:
+- **Service A (Reservations & Lending):** owns `users`, `reservations`, `loans`, `security_events`.
+- **Service B (Equipment & Inventory):** owns `laboratories`, `equipment`, future `equipment_holds`, `security_events`.
+- Authenticated REST JSON calls with **JWT** (signature, `exp`, `aud`, `iss`, roles/scopes) and outage handling (HTTP `503` + compensating release).
 
 ---
 
-## 7. Technologies utilisées
+## 7. Technologies Used
 
-- **Backend :** PHP 8.1+ sans framework (testé en syntaxe avec PHP 8.3.33), extension `pdo_mysql`.
-- **Base de données :** MySQL 8 (version locale vérifiée : 8.0.46) ou MariaDB, moteur InnoDB.
-- **Frontend :** HTML5, CSS3 (`public/assets/style.css`, thème clair/sombre), JavaScript vanilla (`public/assets/theme.js`).
-- **Serveur de développement :** serveur intégré PHP (`php -S`) ou Apache / XAMPP.
+- **Backend:** PHP 8.1+ without frameworks (syntax-checked on PHP 8.3.33), `pdo_mysql`.
+- **Database:** MySQL 8 (local version checked: 8.0.46) or MariaDB, InnoDB.
+- **Frontend:** HTML5, CSS3 (`public/assets/style.css` — blue/white light theme, black/gold dark theme, sticky glassmorphic pill navbar, sliding active pill, scroll-snap slider, animated SVG bar charts, `prefers-reduced-motion` support), vanilla JavaScript (`public/assets/theme.js`).
+- **Dev server:** PHP built-in server (`php -S`) or Apache / XAMPP.
 
 ---
 
-## 8. Sécurité : principaux risques et protections présentes
+## 8. Security Protections
 
-| Risque | Protection implémentée dans le code |
+| Risk | Protection in Current Code |
 | --- | --- |
-| Injection SQL | Requêtes préparées PDO (`PDO::ATTR_EMULATE_PREPARES => false`) via `q()` dans `includes/app.php` |
-| XSS | Échappement systématique des sorties via `e()` (`htmlspecialchars` avec `ENT_QUOTES \| ENT_SUBSTITUTE`, UTF-8) + en-tête CSP |
-| CSRF | Jeton `$_SESSION['csrf']` aléatoire (`random_bytes(32)`) vérifié par `hash_equals()` sur chaque `POST` |
-| Contrôle d'accès / IDOR | `require_login()`, `require_role()`, vérification `user_id` sur `public/index.php` et `includes/reservations.php` |
-| Mots de passe | `password_hash()` / `password_verify()` uniquement ; hash factice statique dans `public/login.php` pour limiter l'écart temporel |
-| Force brute | Limitation dans `public/login.php` : 5 échecs par `(ip, email)` ou 20 échecs par `ip` en 15 min |
-| Sessions | `session.use_strict_mode=1`, `HttpOnly`, `SameSite=Lax`, `Secure` en HTTPS, régénération d'ID au login, expiration 30 min inactivité / 8 h absolue |
-| En-têtes HTTP | `Content-Security-Policy`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: same-origin`, `Cache-Control: no-store` |
-| Erreurs | `display_errors=0`, journalisation serveur via `error_log()`, message générique à l'utilisateur |
-| Concurrence | Transactions SQL avec verrouillage `SELECT ... FOR UPDATE` (toujours `equipment` puis `reservations`) |
+| SQL Injection | Native PDO prepared statements (`PDO::ATTR_EMULATE_PREPARES => false`) via `q()` in `includes/app.php` |
+| XSS | HTML output encoding via `e()` (`htmlspecialchars`, UTF-8) + strict `Content-Security-Policy` header |
+| CSRF | Session token (`random_bytes(32)`) checked with `hash_equals()` on every `POST`, plus `SameSite=Lax` cookies |
+| Broken Access Control / IDOR | Server-side `require_role()`, student-only reservation/report guards, ownership checks on cancellation |
+| Password Storage | `password_hash()` / `password_verify()` with a precomputed static dummy hash for unknown emails |
+| Brute Force | Throttling in `public/login.php`: 5 fails per `(ip, email)` or 20 fails per `ip` within 15 minutes |
+| Session Security | `use_strict_mode=1`, `HttpOnly`, `SameSite=Lax`, `Secure` on HTTPS, ID regeneration on login, 30m idle / 8h max lifetime |
+| HTTP Headers | `CSP`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: same-origin`, `Cache-Control: no-store` |
+| Error Handling | `display_errors=0`, server-side `error_log()`, generic user error messages |
+| Concurrency | InnoDB transactions locking `equipment` first, then `reservations` (`FOR UPDATE`) |
 
-*Détails complets dans [submission/security-notebook.md](submission/security-notebook.md).*
+*Full analysis in [submission/security-notebook.md](submission/security-notebook.md).*
 
 ---
 
-## 9. Installation et lancement (environnement propre)
+## 9. Installation & Launch (Clean Environment)
 
-### Prérequis
-- PHP 8.1+ avec l'extension `pdo_mysql`.
-- MySQL 8 ou MariaDB.
+### Prerequisites
+- PHP 8.1+ with `pdo_mysql`
+- MySQL 8 or MariaDB
 
-### Étapes
-1. Créer la base et un utilisateur dédié dans MySQL :
+### Fresh Install
+1. Create the database and user in MySQL:
    ```sql
    CREATE DATABASE labreserve CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
    CREATE USER 'labreserve'@'localhost' IDENTIFIED BY 'change-me';
    GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, INDEX, REFERENCES ON labreserve.* TO 'labreserve'@'localhost';
    FLUSH PRIVILEGES;
    ```
-2. Importer le schéma :
+2. Import the full schema (includes all 8 tables):
    ```bash
    mysql -u labreserve -p labreserve < database/monolith-schema.sql
    ```
-3. Créer le fichier de configuration locale (ignoré par Git via `.gitignore`) :
+   *(If upgrading an existing v1 database that only has the original 6 tables, run `mysql -u labreserve -p labreserve < database/update-v2.sql` instead.)*
+3. Copy the config template and set your local password (never commit `config.php`):
    ```bash
    cp config.example.php config.php
    ```
-   Puis éditer `config.php` avec le vrai mot de passe MySQL (ne jamais commiter `config.php`).
-4. Insérer les données fictives de démonstration :
+4. Seed fictional demo data:
    ```bash
    php database/seed.php
    ```
-5. Lancer l'application monolithique :
+5. Start the application:
    ```bash
    php -S localhost:8000 -t public
    ```
-   Ouvrir ensuite `http://localhost:8000`.
-   Avec Apache/XAMPP, faire pointer le `DocumentRoot` **uniquement** vers le dossier `public/`.
-6. *Moindre privilège après installation :* réduire le compte SQL de l'application à `SELECT, INSERT, UPDATE, DELETE`.
+   Open `http://localhost:8000`. With Apache/XAMPP, point `DocumentRoot` to `public/` only.
+6. *Least privilege after setup:* revoke DDL rights so the app user only has `SELECT, INSERT, UPDATE, DELETE`.
 
-### Lancer l'architecture distribuée (Phase 3)
-`[NON IMPLÉMENTÉ]` — aucun service REST séparé n'existe encore dans ce dépôt.
+### Distributed Architecture (Phase 3)
+`[NOT IMPLEMENTED]`
 
 ---
 
-## 10. Comptes de test fictifs
+## 10. Fictional Demo Accounts
 
-Créés par `database/seed.php` (mot de passe commun de démonstration : `Demo#Pass2026`, **données fictives uniquement**) :
+Created by `database/seed.php` (shared demo password: `Demo#Pass2026`, **fictional data only**):
 
-| Email | Nom | Rôle |
+| Email | Name | Role |
 | --- | --- | --- |
 | `amina@demo.test` | Amina Student | `student` |
 | `yacine@demo.test` | Yacine Student | `student` |
@@ -186,56 +193,45 @@ Créés par `database/seed.php` (mot de passe commun de démonstration : `Demo#P
 
 ---
 
-## 11. Règles métier retenues
+## 11. Business Rules
 
-- Durée maximale d'un prêt : **7 jours**.
-- Dates stockées en **UTC**, affichées en **`Africa/Algiers`**.
-- Seules les réservations `APPROVED`, `CHECKED_OUT` et `OVERDUE` bloquent des dates.
-- Un équipement actuellement emprunté (`BORROWED`) n'accepte pas de nouvelles demandes.
-- Les étudiants peuvent annuler uniquement leurs demandes `PENDING` ; le staff peut aussi annuler une réservation `APPROVED`.
-- Le retrait est autorisé à partir de 15 minutes avant `start_at` jusqu'à `end_at`.
-- Un retour déclaré `DAMAGED` passe automatiquement l'équipement à `status='MAINTENANCE'` et `item_condition='DAMAGED'`.
-- Le statut `OVERDUE` est mis à jour lors du chargement d'une page (`includes/app.php:76`).
+- Maximum loan duration: **7 days**.
+- Stored in **UTC**, displayed in **`Africa/Algiers`**.
+- Only `APPROVED`, `CHECKED_OUT`, and `OVERDUE` bookings block dates; currently borrowed items accept no new requests.
+- Students cancel only their own `PENDING` requests; staff can cancel `APPROVED` bookings.
+- Checkout opens 15 minutes before `start_at` and stays open until `end_at`.
+- Damaged returns automatically set `status='MAINTENANCE'` and `item_condition='DAMAGED'`.
+- `OVERDUE` status updates on the next page load (`includes/app.php:76`).
 
 ---
 
 ## 12. Tests
 
-Aucun test automatisé n'est présent dans le dépôt (`[NON IMPLÉMENTÉ]`).
-
-### Vérifications effectuées lors de l'audit
-- Syntaxe PHP vérifiée avec `php -l` sur les 14 fichiers `.php` (aucune erreur).
-
-### Tests manuels à exécuter `[À TESTER]`
-- Import propre de `database/monolith-schema.sql` et exécution de `php database/seed.php`.
-- Parcours complet : demande étudiante → approbation manager → retrait → retour (`GOOD` puis `DAMAGED`).
-- Refus d'une demande qui chevauche une réservation `APPROVED` / `CHECKED_OUT`.
-- Accès d'un étudiant à `manage.php`, `inventory.php` et `users.php` (`403`).
-- Tentative d'annulation d'une réservation d'un autre étudiant (`404`/`403`).
-- 6 mauvais mots de passe consécutifs (blocage temporaire).
-- Requête `POST` sans jeton CSRF ou avec jeton invalide (`403`).
+- **Syntax check:** `php -l` passed on all PHP files (including `includes/extras.php`).
+- **RBAC live tests:** Verified student/manager/admin login redirects, `403` blocks on `index.php` (for staff), `403` blocks on `manage.php` (for students), and `403` blocks on manual reservation `POST`s (for staff).
+- **Still to test `[TO BE TESTED]`:** Full news CRUD flow, issue report & resolution flow, overlap/concurrency tests, XSS/SQLi/CSRF runtime checks, and backup/restore verification.
 
 ---
 
-## 13. Sauvegarde et restauration
+## 13. Backup & Restore
 
-Aucun script automatisé n'est présent et aucune restauration n'a encore été testée (`[À TESTER]`).
+Automated backup scripts are not yet included, and restoration has not yet been tested (`[TO BE TESTED]`):
 
-Commandes de base avec MySQL :
 ```bash
-# Sauvegarde logique (à stocker hors de la racine web)
+# Logical backup (store outside web root)
 mysqldump -u labreserve -p --single-transaction --routines --triggers labreserve > backup_labreserve.sql
 
-# Restauration dans une base de test
+# Test restore into a separate database
 mysql -u labreserve -p -e "CREATE DATABASE labreserve_restore CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
 mysql -u labreserve -p labreserve_restore < backup_labreserve.sql
 ```
 
 ---
 
-## 14. Documentation de soumission
+## 14. Submission Documentation
 
-- [submission/rapport.md](submission/rapport.md) — Rapport technique (format ≤ 8 pages).
-- [submission/security-notebook.md](submission/security-notebook.md) — Carnet de sécurité.
-- [submission/development-log.md](submission/development-log.md) — Journal de développement.
-- [submission/demo-plan.md](submission/demo-plan.md) — Plan de vidéo (≤ 5 min) et checklist de soutenance.
+- [submission/rapport.md](submission/rapport.md) — Technical report (≤ 8 pages exported)
+- [submission/security-notebook.md](submission/security-notebook.md) — Security notebook
+- [submission/development-log.md](submission/development-log.md) — Development log
+- [submission/demo-plan.md](submission/demo-plan.md) — Video plan (≤ 5 min) & live demo checklist
+- [submission/prompts.md](submission/prompts.md) — Session prompt log

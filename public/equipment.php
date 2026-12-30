@@ -8,6 +8,12 @@ $i = equipment_find($id) ?? deny(404);
 if ($i['status'] === 'RETIRED' && !is_staff()) deny(404);
 if ($_SERVER['REQUEST_METHOD'] === 'POST') handle(function () use ($u, $id) {
     if ($u['role'] !== 'student') deny();
+    if (post('action') === 'report') {
+        $msg = need(post('message'), 500, 'Description of the issue');
+        if (q("SELECT 1 FROM issue_reports WHERE equipment_id=? AND user_id=? AND status='OPEN'", [$id, $u['id']])->fetch()) throw new DomainException('You already have an open report for this item.');
+        q('INSERT INTO issue_reports(equipment_id,user_id,message) VALUES(?,?,?)', [$id, $u['id'], $msg]);
+        flash('Issue reported. A manager will check it.'); return;
+    }
     reservation_create((int)$u['id'], $id, post('start'), post('end'), post('purpose'));
     flash('Request sent. A manager will review it.');
 }, "equipment.php?id=$id");
@@ -24,4 +30,6 @@ if ($u['role'] === 'student' && $i['status'] === 'ACTIVE' && $i['item_condition'
 <label>Start <input type="datetime-local" name="start" required value="<?= $d('+10 minutes') ?>"></label>
 <label>End (maximum <?= MAX_DAYS ?> days) <input type="datetime-local" name="end" required value="<?= $d('+1 day') ?>"></label>
 <label>Purpose <textarea name="purpose" maxlength="500" required></textarea></label><button>Send request</button></form>
-<?php elseif ($u['role'] !== 'student'): echo '<p>Only students can submit reservation requests.</p>'; else: echo '<p>This item cannot be requested right now.</p>'; endif; page_end();
+<?php elseif ($u['role'] !== 'student'): echo '<p>Only students can submit reservation requests.</p>'; else: echo '<p>This item cannot be requested right now.</p>'; endif;
+if ($u['role'] === 'student') echo '<form method="post" class="card narrow" id="report"><h2>Report an issue</h2>' . csrf() . '<input type="hidden" name="action" value="report"><label>What is wrong? <textarea name="message" maxlength="500" required></textarea></label><button>Send report</button></form>';
+page_end();

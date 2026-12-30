@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/extras.php';
 function page_start(string $title): void {
     $u = user(); $here = basename($_SERVER['SCRIPT_NAME']);
     $nav = [];

@@ -83,6 +83,7 @@ This notebook documents our security analysis **based strictly on the actual sou
    - `includes/app.php:76` executes `UPDATE reservations SET status='OVERDUE'` on every HTTP request, including unauthenticated GETs.
    - `public/login.php:21` stores attempted email addresses in `security_events.detail` (needed for per-account throttling, acceptable for fictional data only).
    - Throttling relies on `$_SERVER['REMOTE_ADDR']`, which would need proxy configuration if deployed behind a reverse proxy.
+   - In `public/catalogue.php:7,30`, only `manager` can add/edit/delete `news` entries (`admin` receives `403`), and `news` / `issue_reports` actions do not yet write entries to `security_events`.
 5. **Tests after correction:** `php -l` passed on all 14 PHP files; dynamic tests `[TO BE TESTED]`.
 6. **References:** OWASP Authentication Cheat Sheet, OWASP Session Management Cheat Sheet, PHP Manual `password_hash()`.
 

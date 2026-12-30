@@ -4,9 +4,16 @@ require __DIR__ . "/../includes/layout.php";
 require __DIR__ . "/../includes/reservations.php";
 $u = require_role('manager', 'admin');
 if ($_SERVER['REQUEST_METHOD'] === 'POST') handle(function () use ($u) {
-    reservation_action(post('action'), (int)post('id'), $u); flash('Saved.');
+    if (post('action') === 'resolve') q("UPDATE issue_reports SET status='RESOLVED' WHERE id=?", [(int)post('id')]);
+    else reservation_action(post('action'), (int)post('id'), $u);
+    flash('Saved.');
 }, 'manage.php');
 page_start('Requests and loans');
+news_slider();
+usage_charts();
+$issues = q("SELECT i.id,i.message,e.asset_code,u.full_name FROM issue_reports i JOIN equipment e ON e.id=i.equipment_id JOIN users u ON u.id=i.user_id WHERE i.status='OPEN' ORDER BY i.id")->fetchAll();
+echo '<h2>Reported issues (' . count($issues) . ')</h2>';
+foreach ($issues as $x) echo '<article class="card"><p><span class="tag">' . e($x['asset_code']) . '</span> from ' . e($x['full_name']) . '</p><p>' . e($x['message']) . '</p>' . button('resolve', (int)$x['id'], 'Mark resolved') . '</article>';
 $sections = ['Pending requests'=>"'PENDING'", 'Ready for checkout'=>"'APPROVED'", 'On loan'=>"'OVERDUE','CHECKED_OUT'"];
 foreach ($sections as $title => $in) {
     $rows = q("SELECT r.*,e.name,e.asset_code,u.full_name FROM reservations r JOIN equipment e ON e.id=r.equipment_id JOIN users u ON u.id=r.user_id WHERE r.status IN ($in) ORDER BY r.start_at")->fetchAll();

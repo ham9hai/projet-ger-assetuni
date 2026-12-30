@@ -11,6 +11,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') handle(function () use ($u) {
 $rows = q('SELECT r.*,e.name,e.asset_code FROM reservations r JOIN equipment e ON e.id=r.equipment_id WHERE r.user_id=? ORDER BY r.created_at DESC', [$u['id']])->fetchAll();
 $n = array_count_values(array_column($rows, 'status'));
 page_start('My reservations');
+news_slider();
+usage_charts();
 printf('<p class="summary"><b>%d</b> pending, <b>%d</b> approved, <b>%d</b> on loan, <b>%d</b> overdue</p>', $n['PENDING'] ?? 0, $n['APPROVED'] ?? 0, $n['CHECKED_OUT'] ?? 0, $n['OVERDUE'] ?? 0);
 if (!$rows) echo '<p>No reservations yet. <a href="catalogue.php">Choose equipment</a> to make your first request.</p>';
 else { echo '<div class="scroll"><table><tr><th>Item</th><th>From</th><th>Due</th><th>Status</th><th></th></tr>';

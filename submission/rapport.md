@@ -38,16 +38,18 @@ Module A never assumes an item is free on its own: it always calls Module B (`eq
 - `includes/`: shared bootstrap/security helpers (`app.php`), layout (`layout.php`), Module A (`reservations.php`), and Module B (`equipment.php`).
 - `database/`: relational schema (`monolith-schema.sql`) and CLI seed script (`seed.php`).
 
-### Database Schema (6 Tables)
+### Database Schema (8 Tables)
 1. `users` — accounts, password hashes, role (`student`, `manager`, `admin`), `is_active`.
 2. `laboratories` — unique lab name, location, description.
 3. `equipment` — unique `asset_code`, lab reference, **operational status only** (`ACTIVE`, `MAINTENANCE`, `RETIRED`), and `item_condition` (`GOOD`, `FAIR`, `DAMAGED`).
 4. `reservations` — requester, asset, UTC range (`end_at > start_at`), purpose, status, reviewer fields (`reviewed_by`, `reviewed_at`).
 5. `loans` — 1:1 unique link to `reservations`, storing handover/return staff, timestamps, return condition, and notes.
 6. `security_events` — audit trail and login-throttling counter.
+7. `news` — announcements displayed in the dashboard slider (added via `database/update-v2.sql` and included in `monolith-schema.sql`).
+8. `issue_reports` — student-submitted equipment issue reports (`OPEN`/`RESOLVED`) managed by staff on `manage.php`.
 
-### Key Decision: Separating Operational Status from Availability
-Rather than storing derived values (`RESERVED`, `BORROWED`) inside `equipment.status` — which can drift out of sync with `reservations` — `equipment.status` only tracks operational state (`ACTIVE`, `MAINTENANCE`, `RETIRED`). Display availability (`AVAILABLE`, `RESERVED`, `BORROWED`) is **computed dynamically** from `reservations`.
+### Key Decisions: Separating Status & CSP-Safe UI Enhancements
+Rather than storing derived values (`RESERVED`, `BORROWED`) inside `equipment.status` — which can drift out of sync with `reservations` — `equipment.status` only tracks operational state (`ACTIVE`, `MAINTENANCE`, `RETIRED`). Display availability (`AVAILABLE`, `RESERVED`, `BORROWED`) is **computed dynamically** from `reservations`. The v2 UI additions (`includes/extras.php`: news slider and top-5 SVG bar charts for most rented material and most active labs) use SVG `<rect width="...%">` attributes instead of inline `style=""` attributes so the strict CSP header remains intact.
 
 ### Concurrency and Overlap Prevention
 MySQL does not support PostgreSQL-style `EXCLUDE USING gist` range constraints. To prevent double bookings under concurrent approvals, `includes/reservations.php:26,38-39` starts a transaction and locks the parent `equipment` row first (`SELECT ... FOR UPDATE`), then locks the `reservations` row, using the half-open overlap test `start_at < :end AND end_at > :start`.
