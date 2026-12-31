@@ -22,9 +22,13 @@
 - **Purpose:** Audit the actual repository (structure, Git, SQL, seed data, auth, security, tests) and generate `README.md`, `submission/security-notebook.md`, `submission/rapport.md`, `submission/development-log.md`, and `submission/demo-plan.md` honestly without inventing missing features or test results.
 - **Outcome:** Created the complete documentation set clearly marking Phase 3 REST/JWT, `security/vulnerable-lab/`, live MySQL tests, and backup/restore tests as `[NON IMPLÉMENTÉ]` / `[À TESTER]`.
 
-### Prompt 4 — Convert submission files to English & add prompts file
-- **Exact prompt:** `remake the files in english in submission and add the prompts file as well`
-- **Outcome:** Rewrote `submission/security-notebook.md`, `submission/rapport.md`, `submission/development-log.md`, and `submission/demo-plan.md` in English, and created this `submission/prompts.md` file.
+### Prompt 4 — Update submission files & add prompts file
+- **Exact prompt:** `remake the files in submission and add the prompts file as well`
+- **Outcome:** Rewrote `submission/security-notebook.md`, `submission/rapport.md`, `submission/development-log.md`, and `submission/demo-plan.md`, and created this `submission/prompts.md` file.
+
+### Prompt 5 — Website color suggestions
+- **Purpose:** Asked to suggest some colors for the whole website.
+- **Outcome:** Selected a calm light and dark color palette suitable for a university laboratory reservation system.
 
 ---
 

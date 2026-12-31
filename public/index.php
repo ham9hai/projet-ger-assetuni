@@ -11,6 +11,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') handle(function () use ($u) {
 $rows = q('SELECT r.*,e.name,e.asset_code FROM reservations r JOIN equipment e ON e.id=r.equipment_id WHERE r.user_id=? ORDER BY r.created_at DESC', [$u['id']])->fetchAll();
 $n = array_count_values(array_column($rows, 'status'));
 page_start('My reservations');
+echo '<section class="banner card"><img src="assets/images/lab-students.jpg" alt="Students working in the university computer lab"><div class="banner-text"><h2>Student Workspace</h2><p>Track your pending requests, active loans, and due dates in one place.</p><a class="btn-link" href="catalogue.php">Browse equipment</a></div></section>';
 news_slider();
 usage_charts();
 printf('<p class="summary"><b>%d</b> pending, <b>%d</b> approved, <b>%d</b> on loan, <b>%d</b> overdue</p>', $n['PENDING'] ?? 0, $n['APPROVED'] ?? 0, $n['CHECKED_OUT'] ?? 0, $n['OVERDUE'] ?? 0);

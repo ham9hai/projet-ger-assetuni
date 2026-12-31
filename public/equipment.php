@@ -21,8 +21,11 @@ $booked = q("SELECT start_at,end_at FROM reservations WHERE equipment_id=? AND s
 $tz = new DateTimeZone($config['timezone']);
 $d = fn(string $m) => (new DateTime($m, $tz))->format('Y-m-d\TH:i');
 $displayStatus = equipment_display_status($i);
+$img = equipment_image($i['asset_code']);
 page_start($i['name']);
-echo '<p><span class="tag">' . e($i['asset_code']) . '</span> ' . badge($displayStatus) . '</p><p>' . e($i['description'] ?: 'No description.') . '</p><p>Condition: ' . e(ucfirst(strtolower($i['item_condition']))) . '</p><h2>Booked periods</h2>';
+echo '<section class="detail-header card">';
+if ($img) echo '<img class="detail-img" src="' . e($img) . '" alt="' . e($i['name']) . '">';
+echo '<div class="detail-info"><p><span class="tag">' . e($i['asset_code']) . '</span> ' . badge($displayStatus) . '</p><p>' . e($i['description'] ?: 'No description.') . '</p><p class="muted">Condition: ' . e(ucfirst(strtolower($i['item_condition']))) . '</p></div></section><h2>Booked periods</h2>';
 foreach ($booked as $b) echo '<p>' . local($b['start_at']) . ' to ' . local($b['end_at']) . '</p>';
 if (!$booked) echo '<p>No upcoming bookings.</p>';
 if ($u['role'] === 'student' && $i['status'] === 'ACTIVE' && $i['item_condition'] !== 'DAMAGED' && $displayStatus !== 'BORROWED'): ?>

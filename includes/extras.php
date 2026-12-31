@@ -2,13 +2,29 @@
 // News slider and usage charts.
 function news_slider(): void {
     $slides = [];
-    foreach (q('SELECT title,body FROM news ORDER BY id DESC LIMIT 5') as $n) $slides[] = ['News', $n['title'], $n['body'], null];
-    foreach (q("SELECT id,name,category FROM equipment WHERE status<>'RETIRED' ORDER BY created_at DESC,id DESC LIMIT 5") as $m) $slides[] = ['New material', $m['name'], $m['category'], (int)$m['id']];
+    $labImages = [
+        'assets/images/lab-electronics.jpg',
+        'assets/images/lab-networking.jpg',
+        'assets/images/lab-robotics.jpg',
+        'assets/images/lab-students.jpg',
+    ];
+    $idx = 0;
+    foreach (q('SELECT title,body FROM news ORDER BY id DESC LIMIT 5') as $n) {
+        $slides[] = ['News', $n['title'], $n['body'], null, $labImages[$idx % count($labImages)]];
+        $idx++;
+    }
+    foreach (q("SELECT id,asset_code,name,category FROM equipment WHERE status<>'RETIRED' ORDER BY created_at DESC,id DESC LIMIT 5") as $m) {
+        $img = function_exists('equipment_image') ? equipment_image($m['asset_code']) : null;
+        $slides[] = ['New material', $m['name'], $m['category'], (int)$m['id'], $img];
+    }
     if (!$slides) return;
     echo '<section class="slider" aria-label="News and new material"><ul>';
-    foreach ($slides as [$kind, $title, $text, $id])
-        echo '<li><small>' . $kind . '</small><h2>' . e($title) . '</h2><p>' . e($text) . '</p>' . ($id ? '<a href="equipment.php?id=' . $id . '">View item</a>' : '') . '</li>';
-    echo '</ul><button type="button" data-slide="-1" aria-label="Previous">&#8249;</button> <button type="button" data-slide="1" aria-label="Next">&#8250;</button> <button type="button" data-pause>Pause</button></section>';
+    foreach ($slides as [$kind, $title, $text, $id, $img]) {
+        echo '<li><div class="slide-body"><small>' . e($kind) . '</small><h2>' . e($title) . '</h2><p>' . e($text) . '</p>'
+           . ($id ? '<a href="equipment.php?id=' . $id . '">View item</a>' : '') . '</div>'
+           . ($img ? '<img class="slide-img" src="' . e($img) . '" alt="' . e($title) . '">' : '') . '</li>';
+    }
+    echo '</ul><div class="slider-controls"><button type="button" class="quiet" data-slide="-1" aria-label="Previous">&#8249; Prev</button><button type="button" class="quiet" data-slide="1" aria-label="Next">Next &#8250;</button><button type="button" class="quiet" data-pause>Pause</button></div></section>';
 }
 // SVG width attributes are used because the CSP blocks inline styles.
 function chart(string $title, array $rows): void {

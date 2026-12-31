@@ -9,6 +9,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') handle(function () use ($u) {
     flash('Saved.');
 }, 'manage.php');
 page_start('Requests and loans');
+echo '<section class="banner card"><img src="assets/images/lab-robotics.jpg" alt="University robotics and electronics laboratory"><div class="banner-text"><h2>Staff Operations</h2><p>Review pending requests, manage checkouts and returns, and resolve reported issues.</p><a class="btn-link" href="inventory.php">Manage inventory</a></div></section>';
 news_slider();
 usage_charts();
 $issues = q("SELECT i.id,i.message,e.asset_code,u.full_name FROM issue_reports i JOIN equipment e ON e.id=i.equipment_id JOIN users u ON u.id=i.user_id WHERE i.status='OPEN' ORDER BY i.id")->fetchAll();

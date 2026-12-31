@@ -3,6 +3,22 @@
 function equipment_find(int $id, bool $lock = false): ?array {
     return q('SELECT * FROM equipment WHERE id=?' . ($lock ? ' FOR UPDATE' : ''), [$id])->fetch() ?: null;
 }
+function equipment_image(string $assetCode): ?string {
+    $map = [
+        '3DP-' => 'assets/images/3d-printer.jpg',
+        'ARD-' => 'assets/images/arduino.jpg',
+        'LAP-' => 'assets/images/laptop.jpg',
+        'MIC-' => 'assets/images/microscope.jpg',
+        'MLT-' => 'assets/images/multimeter.jpg',
+        'OSC-' => 'assets/images/oscilloscope.jpg',
+        'PRJ-' => 'assets/images/projector.jpg',
+        'SWT-' => 'assets/images/network-switch.jpg',
+    ];
+    foreach ($map as $prefix => $path) {
+        if (str_starts_with(strtoupper($assetCode), $prefix)) return $path;
+    }
+    return null;
+}
 function equipment_is_borrowed(int $id): bool {
     return (bool)q("SELECT 1 FROM reservations WHERE equipment_id=? AND status IN ('CHECKED_OUT','OVERDUE') LIMIT 1", [$id])->fetchColumn();
 }

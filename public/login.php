@@ -24,8 +24,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     flash('Email or password is incorrect.', 'error'); go('login.php');
 }
 page_start('Sign in'); ?>
-<form method="post" class="card narrow"><?= csrf() ?>
-<label>Email <input type="email" name="email" required autocomplete="username"></label>
-<label>Password <input type="password" name="password" required autocomplete="current-password"></label>
-<button>Sign in</button></form>
+<section class="auth-panel card">
+  <div class="auth-media" aria-hidden="true">
+    <img class="img-light" src="assets/images/lab-computer-light.jpg" alt="">
+    <img class="img-dark" src="assets/images/lab-computer-dark.jpg" alt="">
+  </div>
+  <form method="post" class="auth-form">
+    <h2>Welcome back</h2>
+    <p class="muted">Sign in with your university lab account to browse equipment and manage reservations.</p>
+    <?= csrf() ?>
+    <label>Email <input type="email" name="email" required autocomplete="username"></label>
+    <label>Password <input type="password" name="password" required autocomplete="current-password"></label>
+    <button>Sign in</button>
+  </form>
+</section>
 <?php page_end();

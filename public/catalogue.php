@@ -37,8 +37,10 @@ if ($u['role'] === 'manager') {
 <label>Category <select name="category"><?= opts($cats, get('category')) ?></select></label>
 <label>Laboratory <select name="lab"><?= opts($labs, get('lab')) ?></select></label>
 <label>Status <select name="status"><?= opts($st, get('status')) ?></select></label><button>Filter</button></form>
-<ul class="grid"><?php foreach ($rows as $i): ?>
-<li class="card"><span class="tag"><?= e($i['asset_code']) ?></span><h2><a href="equipment.php?id=<?= (int)$i['id'] ?>"><?= e($i['name']) ?></a></h2>
-<p><?= e($i['category']) ?><br><?= e($i['lab']) ?><br>Condition: <?= e(ucfirst(strtolower($i['item_condition']))) ?></p><?= badge($i['display_status']) ?><?php if ($u['role'] === 'student'): ?> <a href="equipment.php?id=<?= (int)$i['id'] ?>#report">Report an issue</a><?php endif; ?></li>
+<ul class="grid"><?php foreach ($rows as $i): $img = equipment_image($i['asset_code']); ?>
+<li class="card item-card"><?php if ($img): ?><a class="thumb-link" href="equipment.php?id=<?= (int)$i['id'] ?>"><img class="item-thumb" src="<?= e($img) ?>" alt="<?= e($i['name']) ?>"></a><?php endif; ?>
+<div class="item-body"><span class="tag"><?= e($i['asset_code']) ?></span><h2><a href="equipment.php?id=<?= (int)$i['id'] ?>"><?= e($i['name']) ?></a></h2>
+<p class="muted"><?= e($i['category']) ?><br><?= e($i['lab']) ?><br>Condition: <?= e(ucfirst(strtolower($i['item_condition']))) ?></p>
+<div class="item-footer"><?= badge($i['display_status']) ?><?php if ($u['role'] === 'student'): ?> <a class="small-link" href="equipment.php?id=<?= (int)$i['id'] ?>#report">Report an issue</a><?php endif; ?></div></div></li>
 <?php endforeach; ?></ul>
 <?php if (!$rows) echo '<p>No equipment matches. <a href="catalogue.php">Clear the filters</a>.</p>'; page_end();
